@@ -511,7 +511,7 @@ function renderAjustes(){
   <div class="grp"><span>Tus datos</span></div>
   <div class="list">
     <button class="set" data-act="backup"><span class="chip">💾</span><span class="mid">Copia de seguridad<small>Guárdala en tu nube o correo</small></span><span class="chev">›</span></button>
-    <button class="set" data-act="restore"><span class="chip">📂</span><span class="mid">Restaurar copia</span><span class="chev">›</span></button>
+    <button class="set" data-act="restore"><span class="chip">📂</span><span class="mid">Restaurar copia<small>O importar un mes</small></span><span class="chev">›</span></button>
     <button class="set" data-act="csv"><span class="chip">📊</span><span class="mid">Exportar a Excel</span><span class="chev">›</span></button>
   </div>
   <p class="muted" style="font-size:13px;text-align:center;margin:14px 8px">🔒 Tus datos solo están en este móvil</p>
@@ -647,7 +647,14 @@ document.addEventListener('change', e=>{ if(e.target.id==='cur'){ state.currency
 $('fileIn').addEventListener('change', async e=>{
   const f=e.target.files[0]; if(!f) return;
   try{ const s=JSON.parse(await f.text()); if(!s||!s.months) throw 0;
-    if(confirm('Se reemplazarán los datos de este móvil por los de la copia. ¿Continuar?')){ state=Object.assign({version:1,currency:'EUR',goal:20,dismissed:{}},s); save(); render(); toast('✓ Copia restaurada'); }
+    if(s.merge){
+      const ks=Object.keys(s.months).filter(k=>/^\d{4}-\d{2}$/.test(k)&&s.months[k]&&Array.isArray(s.months[k].items)).sort();
+      if(!ks.length) throw 0;
+      const names=ks.map(mLabel).join(', '), clash=ks.filter(k=>items(k).length);
+      if(confirm('Se añadirá '+names+' a tus datos. El resto de meses no se toca.'+(clash.length?'\n\n'+clash.map(mLabel).join(', ')+' ya tiene movimientos y se sustituirán.':'')+'\n\n¿Continuar?')){
+        ks.forEach(k=>{ state.months[k]={items:s.months[k].items.map(i=>({...i,id:uid()}))}; });
+        cur=ks[ks.length-1]; save(); render(); toast('✓ '+names[0].toUpperCase()+names.slice(1)+' importado'); }
+    } else if(confirm('Se reemplazarán los datos de este móvil por los de la copia. ¿Continuar?')){ state=Object.assign({version:1,currency:'EUR',goal:20,dismissed:{}},s); save(); render(); toast('✓ Copia restaurada'); }
   }catch(err){ toast('Archivo no válido'); }
   e.target.value='';
 });

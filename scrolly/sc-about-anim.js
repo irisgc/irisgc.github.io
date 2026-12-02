@@ -205,7 +205,7 @@ function abStart(root, a) {
     raf = 0;
     const dt = prev ? Math.min(100, now - prev) : 16.7; prev = now;
     const goal = target();
-    P = REDUCE ? goal : P + (goal - P) * (1 - Math.exp(-dt / 140));
+    P = REDUCE ? goal : P + (goal - P) * (1 - Math.exp(-dt / 200));
     if (Math.abs(goal - P) < 2e-4) P = goal;
     const x = Math.min(AB_N - 1e-6, P * AB_N), s = Math.floor(x), u = REDUCE ? .999 : x - s;
     const acc = x * AB_STAGE;

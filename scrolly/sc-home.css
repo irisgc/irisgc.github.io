@@ -6,16 +6,18 @@
 .pa,.pp{--paper:#FFFEFA;--line-2:#C9BDA6;--accent-soft:#EFEADF;--night:#1D1A23}
 
 /* ============ Enfoque · vista explosionada ============ */
-.pa{position:relative;height:460vh}
+.pa{position:relative;height:610vh}
 .pa .sticky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--bg)}
 .sheet{position:absolute;inset:0;z-index:0;pointer-events:none}
 /* sin marco visible: el div se queda porque sc-enfoque.jsx mide su borde para colocar las etiquetas */
 .sheet .frame{position:absolute;inset:14px}
 .pa-grid{position:relative;z-index:2;height:100%;max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(20px,3vw,44px);padding:78px var(--pad) 98px;align-items:center}
-/* sin título (25/11/2026): la lista lleva el peso de la columna */
+/* «Lo que hago» se quitó el 25/11/2026 y volvió el 02/12/2026 */
+.pa-title{margin-top:14px;font-size:clamp(34px,min(4.5vw,8vh),70px);line-height:1;font-weight:500}
+.pa-title+.bom{margin-top:clamp(16px,3vh,30px)}
 .bom{list-style:none;display:flex;flex-direction:column;gap:clamp(2px,.7vh,6px);max-width:560px}
-.bom li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:clamp(6px,1.2vh,12px) 12px;border-radius:10px;font-size:clamp(16px,min(1.4vw,2.6vh),20px);line-height:1.3;transition:color .35s var(--ease),background-color .35s var(--ease)}
-.bom .t small{display:block;max-height:0;opacity:0;overflow:hidden;font-size:13px;line-height:1.35;color:var(--ink-soft);transition:max-height .45s var(--ease),opacity .35s,margin .45s var(--ease)}
+.bom li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:clamp(6px,1.2vh,12px) 12px;border-radius:10px;font-size:clamp(16px,min(1.4vw,2.6vh),20px);line-height:1.3;transition:color .5s var(--ease),background-color .5s var(--ease)}
+.bom .t small{display:block;max-height:0;opacity:0;overflow:hidden;font-size:13px;line-height:1.35;color:var(--ink-soft);transition:max-height .6s var(--ease),opacity .5s,margin .6s var(--ease)}
 .bom li.on .t small{max-height:3em;margin-top:3px;opacity:1}
 .bom .p{padding-top:.2em;font-size:14px;color:var(--ink-mute);transition:color .25s}
 .bom .p:hover,.bom li.on .p{color:var(--accent)}
@@ -62,7 +64,7 @@
 .pa-svg .dt{fill:var(--ink-soft)}.pa-svg .dt.on{fill:var(--accent)}
 .pa-bals{position:absolute;inset:0;z-index:4;pointer-events:none}
 /* globos: punto + nombre; el activo, en píldora morada */
-.bal{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;min-height:28px;padding:5px 10px 5px 2px;border-radius:15px;font-size:13px;line-height:1.15;color:var(--ink-soft);white-space:nowrap;opacity:0;transition:background-color .3s,color .3s,padding .3s var(--ease)}
+.bal{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;min-height:28px;padding:5px 10px 5px 2px;border-radius:15px;font-size:13px;line-height:1.15;color:var(--ink-soft);white-space:nowrap;opacity:0;transition:background-color .45s var(--ease),color .45s var(--ease),padding .45s var(--ease)}
 .bal b{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;background:var(--bg)}
 .bal.on{padding:5px 13px 5px 9px;background:var(--accent);color:#fff}
 .bal.on b{background:#fff;border-color:#fff}
@@ -83,7 +85,9 @@
   .pa-grid{--air:clamp(10px,2.2svh,24px);flex:1;width:100%;height:auto;min-height:0;grid-template-columns:1fr;grid-template-rows:clamp(28svh,calc(100svh - 66px - var(--bom-h) - var(--caj-h) - 15px - var(--air) * 2),102vw) minmax(0,1fr);align-items:stretch;gap:var(--air);padding:66px 20px var(--air)}
   .pa-stage{order:-1}
   .iso-wrap{left:50%;top:50%}
-  .pa-copy{display:flex;min-height:0}
+  .pa-copy{display:flex;flex-direction:column;min-height:0}
+  .pa-title{font-size:clamp(26px,3.6svh,30px);margin-top:0}
+  .pa-title+.bom{margin-top:clamp(6px,1.2svh,12px)}
   .bom{flex:1;max-width:none;gap:2px;justify-content:space-between}
   /* tamaño justo para que «Investigación, concepto y diseño web» quepa en una línea desde 375 px */
   .bom li{padding:clamp(5px,.9svh,10px) 8px;font-size:clamp(14px,min(calc((100vw - 130px) / 17.7),2.1svh),19px)}
@@ -115,6 +119,8 @@
   .pa-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);grid-template-rows:none;align-items:center;gap:12px;padding:62px var(--pad) 20px}
   .pa-stage{order:0}
   .iso-wrap{left:50%}
+  .pa-title{font-size:24px}
+  .pa-title+.bom{margin-top:6px}
   .bom{max-width:560px;gap:4px}
   .bom li{padding:4px 8px;font-size:15px}
   .bom .t small,.bom .p{font-size:13px}
@@ -230,16 +236,16 @@
 .sc-about-anim .nav{font-size:19px;fill:#463C2E;white-space:pre}
 .sc-about-anim .h{font-size:50px;font-weight:600;letter-spacing:-.01em}
 .sc-about-anim .btn{font-size:21px;font-weight:500;fill:#fff}
-/* fija mientras el jarrón pasa por los ocho oficios: cada uno tiene 35svh de scroll */
-.sc-about.pinned{height:calc(100svh + 8 * 35svh);padding-top:0;padding-bottom:0}
+/* fija mientras el jarrón pasa por los ocho oficios: cada uno tiene 50svh de scroll (35 hasta el 02/12/2026) */
+.sc-about.pinned{height:calc(100svh + 8 * 50svh);padding-top:0;padding-bottom:0}
 .sc-about.pinned .sc-about-in{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:center;padding-top:56px}
 /* En el móvil no cabe la sección entera fija y el jarrón pasaba los ocho oficios en unos 800 px,
-   menos que un gesto con el dedo: se fija solo el dibujo, 26svh por oficio, y el texto llega
+   menos que un gesto con el dedo: se fija solo el dibujo, 38svh por oficio, y el texto llega
    después. En escritorio la caja no existe (display:contents). Horizontal: sin fijar, no cabe */
 .sc-about-pin{display:contents}
 @media (max-width:880px) and (min-height:520px){
   .sc-about{--ab-w:min(100vw - 2 * var(--pad),440px)}
-  .sc-about-pin{display:block;height:calc(var(--ab-w) + 8 * 26svh)}
+  .sc-about-pin{display:block;height:calc(var(--ab-w) + 8 * 38svh)}
   .sc-about-media{position:sticky;top:max(68px,calc((100svh - var(--ab-w)) / 2 + 16px))}
 }
 
@@ -304,6 +310,7 @@
    con --u y los textos pequeños, las tarjetas y la pila, con --fz (sc-enfoque.jsx lo lee) */
 @media (min-width:1500px){
   .pa-grid,.pp-in{max-width:calc(1440px * var(--fz))}
+  .pa-title{font-size:max(clamp(34px,min(4.5vw,8vh),70px),calc(4.2 * var(--u)))}
   .bom{max-width:calc(560px * var(--fz))}
   .bom li{font-size:calc(20px * var(--fz))}
   .bom .p{font-size:calc(14px * var(--fz))}

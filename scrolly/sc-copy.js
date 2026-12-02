@@ -30,17 +30,7 @@ window.SC = {
       names: { web: "Diseño web", app: "Diseño app", ux: "Rediseño UX web", ds: "Concepto y diseño web", r3d: "Modelado y render" },
       webAlt: "Home de manezylozano.com",
       vrAlt: "Portada del caso Viña Rock",
-      hzSub: "App de aventuras con impacto local",
-      card: {
-        name: "Iris García", role: "Diseño de producto digital",
-        cells: [
-          { l: "Formación", v: "Grado en Ingeniería en Diseño Industrial y Desarrollo de Productos\nMáster en Ingeniería del Diseño · Máster en Diseño Web y App: UX/UI" },
-          { l: "Experiencia", v: "5 años como ingeniera y diseñadora" },
-          { l: "Ubicación actual", v: "Valencia" },
-          { l: "Idiomas", v: "ES · EN B2" }
-        ],
-        mobile: { l: "Ubicación · idiomas", v: "Valencia · ES · EN B2" }
-      }
+      hzSub: "App de aventuras con impacto local"
     },
     // «Proyectos» en tres bloques (sc-proyectos.jsx)
     proyectos: {
@@ -87,17 +77,7 @@ window.SC = {
       names: { web: "Web design", app: "App design", ux: "UX web redesign", ds: "Concept and web design", r3d: "3D modelling|and rendering" },
       webAlt: "manezylozano.com home page",
       vrAlt: "Viña Rock case cover",
-      hzSub: "Adventure app with local impact",
-      card: {
-        name: "Iris García", role: "Digital product design",
-        cells: [
-          { l: "Education", v: "BSc in Industrial Design and Product Development Engineering\nMSc in Design Engineering · MSc in Web and App Design: UX/UI" },
-          { l: "Experience", v: "5 years as an engineer and designer" },
-          { l: "Current location", v: "Valencia" },
-          { l: "Languages", v: "ES · EN B2" }
-        ],
-        mobile: { l: "Location · languages", v: "Valencia · ES · EN B2" }
-      }
+      hzSub: "Adventure app with local impact"
     },
     proyectos: {
       title: "Projects",

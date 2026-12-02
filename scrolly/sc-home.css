@@ -1,8 +1,8 @@
 /* Home · «Enfoque» como vista explosionada (sc-enfoque.jsx) y «Proyectos» en tres bloques
    (sc-proyectos.jsx). Los dos capítulos se quedan en crema: la rampa a gris de
    sc-engine.jsx empieza después, al llegar a «Sobre mí».
-   Respecto al prototipo, sin filetes entre filas ni celdas (la tabla y el cajetín se
-   separan con espacio y color), sin letter-spacing y sin subrayado al pasar el ratón. */
+   Respecto al prototipo, sin filetes entre filas ni celdas (la tabla se
+   separa con espacio y color), sin letter-spacing y sin subrayado al pasar el ratón. */
 .pa,.pp{--paper:#FFFEFA;--line-2:#C9BDA6;--accent-soft:#EFEADF;--night:#1D1A23}
 
 /* ============ Enfoque · vista explosionada ============ */
@@ -11,13 +11,13 @@
 .sheet{position:absolute;inset:0;z-index:0;pointer-events:none}
 /* sin marco visible: el div se queda porque sc-enfoque.jsx mide su borde para colocar las etiquetas */
 .sheet .frame{position:absolute;inset:14px}
-.pa-grid{position:relative;z-index:2;height:100%;max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(20px,3vw,44px);padding:78px var(--pad) 98px;align-items:center}
+.pa-grid{position:relative;z-index:2;height:100%;max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(20px,3vw,44px);padding:78px var(--pad);align-items:center}
 /* «Lo que hago» se quitó el 25/11/2026 y volvió el 02/12/2026 */
 .pa-title{margin-top:14px;font-size:clamp(34px,min(4.5vw,8vh),70px);line-height:1;font-weight:500}
 .pa-title+.bom{margin-top:clamp(16px,3vh,30px)}
 .bom{list-style:none;display:flex;flex-direction:column;gap:clamp(2px,.7vh,6px);max-width:560px}
-.bom li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:clamp(6px,1.2vh,12px) 12px;border-radius:10px;font-size:clamp(16px,min(1.4vw,2.6vh),20px);line-height:1.3;transition:color .5s var(--ease),background-color .5s var(--ease)}
-.bom .t small{display:block;max-height:0;opacity:0;overflow:hidden;font-size:13px;line-height:1.35;color:var(--ink-soft);transition:max-height .6s var(--ease),opacity .5s,margin .6s var(--ease)}
+.bom li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:clamp(6px,1.2vh,12px) 12px;border-radius:10px;font-size:clamp(16px,min(1.4vw,2.6vh),20px);line-height:1.3;transition:color .9s var(--ease),background-color .9s var(--ease)}
+.bom .t small{display:block;max-height:0;opacity:0;overflow:hidden;font-size:13px;line-height:1.35;color:var(--ink-soft);transition:max-height .9s var(--ease),opacity .8s,margin .9s var(--ease)}
 .bom li.on .t small{max-height:3em;margin-top:3px;opacity:1}
 .bom .p{padding-top:.2em;font-size:14px;color:var(--ink-mute);transition:color .25s}
 .bom .p:hover,.bom li.on .p{color:var(--accent)}
@@ -64,25 +64,17 @@
 .pa-svg .dt{fill:var(--ink-soft)}.pa-svg .dt.on{fill:var(--accent)}
 .pa-bals{position:absolute;inset:0;z-index:4;pointer-events:none}
 /* globos: punto + nombre; el activo, en píldora morada */
-.bal{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;min-height:28px;padding:5px 10px 5px 2px;border-radius:15px;font-size:13px;line-height:1.15;color:var(--ink-soft);white-space:nowrap;opacity:0;transition:background-color .45s var(--ease),color .45s var(--ease),padding .45s var(--ease)}
+.bal{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;min-height:28px;padding:5px 10px 5px 2px;border-radius:15px;font-size:13px;line-height:1.15;color:var(--ink-soft);white-space:nowrap;opacity:0;transition:background-color .9s var(--ease),color .9s var(--ease),padding .9s var(--ease)}
 .bal b{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;background:var(--bg)}
 .bal.on{padding:5px 13px 5px 9px;background:var(--accent);color:#fff}
 .bal.on b{background:#fff;border-color:#fff}
-/* cajetín: un bloque de color al pie de la lámina; cada celda toma el ancho de su texto
-   y lo que sobra se reparte a partes iguales */
-.cajetin{position:absolute;left:15px;right:15px;bottom:15px;z-index:5;display:grid;grid-auto-flow:column;grid-auto-columns:auto;column-gap:clamp(12px,1.6vw,28px);padding:0 4px;background:var(--bg-2)}
-.cajetin>div{display:flex;flex-direction:column;justify-content:flex-start;gap:3px;padding:10px 12px;min-width:0}
-.cajetin .l{font-size:11px;text-transform:uppercase;color:var(--ink-mute);white-space:nowrap}
-.cajetin .v{font-size:13px;line-height:1.3;white-space:pre-line}
-.cajetin .cj-name{font-size:18px;font-weight:500;line-height:1.1}
-.cajetin .cj-m{display:none}
 @media (max-width:880px){
-  /* de arriba abajo: pila, lista y cajetín, con los mismos márgenes. La pila se lleva lo que dejan
-     libre los otros dos (--bom-h y --caj-h, medidos en sc-enfoque.jsx) en svh, para que no cambie
+  /* de arriba abajo: pila y lista, con los mismos márgenes (sin cajetín desde el 02/12/2026). La pila
+     se lleva lo que deja libre la lista (--bom-h, medido en sc-enfoque.jsx) en svh, para que no cambie
      de tamaño cuando Safari esconde su barra; lo que sobre lo reparten las filas de la lista */
-  .pa{--bom-h:230px;--caj-h:58px}
+  .pa{--bom-h:230px}
   .pa .sticky{display:flex;flex-direction:column}
-  .pa-grid{--air:clamp(10px,2.2svh,24px);flex:1;width:100%;height:auto;min-height:0;grid-template-columns:1fr;grid-template-rows:clamp(28svh,calc(100svh - 66px - var(--bom-h) - var(--caj-h) - 15px - var(--air) * 2),102vw) minmax(0,1fr);align-items:stretch;gap:var(--air);padding:66px 20px var(--air)}
+  .pa-grid{--air:clamp(10px,2.2svh,24px);flex:1;width:100%;height:auto;min-height:0;grid-template-columns:1fr;grid-template-rows:clamp(28svh,calc(100svh - 66px - var(--bom-h) - var(--air) * 2),102vw) minmax(0,1fr);align-items:stretch;gap:var(--air);padding:66px 20px var(--air)}
   .pa-stage{order:-1}
   .iso-wrap{left:50%;top:50%}
   .pa-copy{display:flex;flex-direction:column;min-height:0}
@@ -93,14 +85,9 @@
   .bom li{padding:clamp(5px,.9svh,10px) 8px;font-size:clamp(14px,min(calc((100vw - 130px) / 17.7),2.1svh),19px)}
   .bom .t small,.bom .p{font-size:13px}
   .pa-svg.front,.pa-bals{display:none}
-  .cajetin{position:relative;left:auto;right:auto;bottom:auto;flex:none;margin:0 20px 15px;padding:0;grid-auto-flow:row;grid-template-columns:auto auto;justify-content:space-between}
-  .cajetin>div{padding:8px}
-  .cajetin>div:nth-child(n+2){display:none}
-  .cajetin>div.cj-m{display:flex;justify-content:flex-end;text-align:right}
 }
 /* móvil: la descripción de la fila activa va debajo del título y en su misma columna, sin
-   meterse bajo el enlace (25/11/2026); el tope de alto es mayor para que quepan tres líneas.
-   En pantallas muy cortas el cajetín se quita */
+   meterse bajo el enlace (25/11/2026); el tope de alto es mayor para que quepan tres líneas */
 @media (max-width:880px){
   /* al esconderse la barra del navegador la lámina llega hasta abajo */
   .pa .sticky{height:100dvh}
@@ -110,12 +97,9 @@
   .bom li.on .t small{max-height:6em}
   .bom .p{margin:-10px 0;padding:12px 0 10px 12px}
 }
-@media (max-width:880px) and (max-height:639px){
-  .cajetin{display:none}
-}
 /* móvil en horizontal: la lista a un lado y la pila al otro */
 @media (max-width:980px) and (max-height:500px){
-  .cajetin,.pa-svg.front,.pa-bals{display:none}
+  .pa-svg.front,.pa-bals{display:none}
   .pa-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);grid-template-rows:none;align-items:center;gap:12px;padding:62px var(--pad) 20px}
   .pa-stage{order:0}
   .iso-wrap{left:50%}
@@ -314,9 +298,7 @@
   .bom{max-width:calc(560px * var(--fz))}
   .bom li{font-size:calc(20px * var(--fz))}
   .bom .p{font-size:calc(14px * var(--fz))}
-  .bom .t small,.bal,.cajetin .v{font-size:calc(13px * var(--fz))}
-  .cajetin .l{font-size:calc(11px * var(--fz))}
-  .cajetin .cj-name{font-size:calc(18px * var(--fz))}
+  .bom .t small,.bal{font-size:calc(13px * var(--fz))}
   .pp-title{font-size:max(clamp(40px,5.6vw,88px),calc(5.6 * var(--u)))}
   .pp-head h3,.live h4,.phys-info h4{font-size:max(clamp(30px,3.4vw,52px),calc(3.4 * var(--u)))}
   .live-sub,.phys-info p{font-size:calc(17px * var(--fz))}

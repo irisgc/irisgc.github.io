@@ -1,14 +1,14 @@
 // Copy extra para la versión scrollytelling (los datos base siguen en i18n.js)
 window.SC = {
   es: {
-    chapters: ["inicio", "enfoque", "proyectos", "sobre mí", "herramientas", "contacto"],
+    chapters: ["portada", "enfoque", "proyectos", "sobre mí", "herramientas", "contacto"],
     // mismo orden que la página: proyectos (2), sobre mí = resumen y herramientas (3-4), contacto (5).
     // La portada y el enfoque (0-1) no encienden ninguno.
     nav: [{ label: "Proyectos", to: 2, from: 2, till: 2 }, { label: "Sobre mí", to: 3, from: 3, till: 4 }, { label: "Contacto", to: 5, from: 5, till: 5 }],
     scrollHint: "desliza",
     skip: "Saltar al contenido",
     navMenu: "Ir a una sección",
-    home: "Home",
+    home: "Inicio",
     // título de la pestaña; el de partida, en español, está también en el <title> del HTML
     docTitle: "Iris García · Diseñadora de producto digital",
     heroTag: "[Diseño digital] y [creatividad]",

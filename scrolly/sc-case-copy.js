@@ -1,7 +1,7 @@
 // Copy de interfaz para las páginas de caso (los contenidos viven en project-data.js)
 window.CSUI = {
   es: {
-    home: "Home",
+    home: "Inicio",
     skip: "Saltar al contenido",
     nav: [
       { label: "Reto", to: 1, from: 1, till: 1 },

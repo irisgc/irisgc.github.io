@@ -238,11 +238,16 @@
 .sc-skill .v{grid-column:1}
 /* bloque activo: el título crece y pasa a morado, con transición para que se vea el paso de uno a otro */
 .sc-skill .n{transition:font-size .55s var(--ease),color .4s var(--ease)}
-.sc-skill.on .n{font-size:clamp(28px,2.6vw,40px)}
+/* siempre en una línea al crecer (02/12/2026): el tope de 6.4cqi deja que el nombre más largo
+   («Render y generación de imagen», ~14,8em a ese tamaño) quepa en la columna con algo de aire.
+   Si cambian los nombres, revisar ese número. En el móvil no crece y puede partirse en dos líneas */
+.sc-skills-groups{container-type:inline-size}
+.sc-skill.on .n{font-size:min(clamp(28px,2.6vw,40px),6.4cqi)}
 /* en el móvil el bloque activo cambia solo de color: si creciera, una fila más alta movería
    toda la página a mitad de scroll */
+@media (min-width:881px){.sc-skill .n{white-space:nowrap}}
 @media (max-width:880px){.sc-skill.on .n{font-size:16px}}
-@media (min-width:1500px){.sc-skill.on .n{font-size:max(clamp(28px,2.6vw,40px),calc(2.6 * var(--u)))}}
+@media (min-width:1500px){.sc-skill.on .n{font-size:min(max(clamp(28px,2.6vw,40px),calc(2.6 * var(--u))),6.4cqi)}}
 @media (prefers-reduced-motion:reduce){.sc-skill .n{transition:none}}
 .sc-toolkit-box{display:flex;flex-direction:column;gap:18px}
 /* fija mientras se recorren los bloques: cada uno tiene 55svh de scroll */

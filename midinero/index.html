@@ -175,6 +175,15 @@ nav.tabs button{flex:1;max-width:150px;background:none;border:0;padding:6px 0;fo
 nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button.on{color:var(--brand)}
 
+/* Buscador */
+.search{position:relative;margin:6px 0 4px}
+.search svg{position:absolute;left:14px;top:50%;width:20px;height:20px;margin-top:-10px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.search input{width:100%;padding:13px 48px 13px 42px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--shadow);font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+.search input:focus{box-shadow:0 0 0 2px var(--brand)}
+.search input::placeholder{color:var(--muted);opacity:1}
+.search input::-webkit-search-cancel-button{display:none}
+.search button{position:absolute;right:2px;top:50%;width:44px;height:44px;margin-top:-22px;border:0;background:none;color:var(--muted);font-size:17px}
+
 /* Sheet */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;z-index:20;align-items:flex-end;justify-content:center}
 .overlay.open{display:flex;animation:fade .2s}
@@ -226,7 +235,12 @@ nav.tabs button.on{color:var(--brand)}
 
 <main class="wrap">
   <section id="view-resumen"></section>
-  <section id="view-mov" class="hidden"></section>
+  <section id="view-mov" class="hidden">
+    <div class="search" id="qBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+      <input id="q" type="search" placeholder="Buscar en todos los meses" aria-label="Buscar movimientos en todos los meses" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button id="qClear" class="hidden" aria-label="Borrar búsqueda">✕</button></div>
+    <div id="movBody"></div>
+  </section>
   <section id="view-anio" class="hidden"></section>
   <section id="view-ajustes" class="hidden"></section>
 </main>
@@ -477,18 +491,49 @@ function tips(t,pt,hasPrev){
   return out;
 }
 
+/* ---------- Buscador ----------
+   Busca en todos los meses por concepto, categoría, importe, mes o año; sin distinguir tildes ni mayúsculas.
+   Con varias palabras, tienen que cumplirse todas. */
+function matches(i,k,words){
+  const text=norm(i.name+' '+i.category), amt=i.amount.toFixed(2).replace('.',',');
+  return words.every(w=>text.includes(w) || w===norm(mName(k)) || w===k.slice(0,4)
+    || (/^\d[\d.,]*$/.test(w) && (amt.startsWith(w.replace('.',',')) || amt.startsWith(w.replace(/\./g,'')))));
+}
+function inFilter(g){ return movFilter==='todo' || (movFilter==='ingreso' ? (g==='nomina'||g==='extra') : g===movFilter); }
+function filterChips(){
+  const F = [['todo','Todo'],['ingreso','💶 Ingresos'],['fijo','🏠 Fijos'],['suscripcion','📺 Suscripciones'],['variable','🛒 Día a día']];
+  return `<div class="filters">${F.map(([k,l])=>`<button class="fchip ${movFilter===k?'on':''}" data-filter="${k}">${l}</button>`).join('')}</div>`;
+}
+function clearSearch(){ $('q').value=''; }
+function renderSearch(el,words){
+  let n=0, inc=0, exp=0, body='';
+  Object.keys(state.months).sort().reverse().forEach(k=>{
+    const list=items(k).filter(i=>inFilter(i.group)&&matches(i,k,words)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.amount-a.amount);
+    if(!list.length) return;
+    let net=0;
+    list.forEach(i=>{ if(i.type==='ingreso'){ inc+=i.amount; net+=i.amount; } else { exp+=i.amount; net-=i.amount; } });
+    n+=list.length;
+    body+=`<div class="grp"><span style="text-transform:capitalize">${mLabel(k)}</span><span class="num">${net>0?'+':'−'}${fmt(Math.abs(net))}</span></div><div class="list">`+list.map(i=>row(i,i.type==='ingreso',k)).join('')+`</div>`;
+  });
+  el.innerHTML = filterChips() + (n
+    ? `<div class="sumrow"><div><small>${n===1?'Resultado':'Resultados'}</small><b class="num">${n}</b></div>${inc?`<div><small>Entra</small><b class="num pos">${fmt(inc)}</b></div>`:''}${exp?`<div><small>Sale</small><b class="num">${fmt(exp)}</b></div>`:''}</div>`+body
+    : `<div class="card empty"><h3>Sin resultados</h3><p>${movFilter==='todo'?'Prueba con otro concepto, categoría o importe':'Prueba con el filtro «Todo»'}</p></div>`);
+}
+
 function renderMov(){
-  const el = $('view-mov');
+  const el = $('movBody');
+  $('qBox').classList.toggle('hidden',!Object.keys(state.months).some(k=>items(k).length));
+  const words = norm($('q').value).split(/\s+/).filter(Boolean);
+  $('qClear').classList.toggle('hidden',!$('q').value);
+  if(words.length){ renderSearch(el,words); return; }
   const all = items(cur);
   if(!all.length){ el.innerHTML = emptyState(); return; }
-  const F = [['todo','Todo'],['ingreso','💶 Ingresos'],['fijo','🏠 Fijos'],['suscripcion','📺 Suscripciones'],['variable','🛒 Día a día']];
   const t = totals(cur);
-  let h = copyBanner() + `<div class="filters">${F.map(([k,l])=>`<button class="fchip ${movFilter===k?'on':''}" data-filter="${k}">${l}</button>`).join('')}</div>
+  let h = copyBanner() + filterChips() + `
   <div class="sumrow"><div><small>Entra</small><b class="num pos">${fmt(t.inc,0)}</b></div><div><small>Sale</small><b class="num">${fmt(t.exp,0)}</b></div><div><small>Queda</small><b class="num ${t.saved>=0?'pos':'neg'}">${fmt(t.saved,0)}</b></div></div>`;
   const order = ['nomina','extra','fijo','suscripcion','variable'];
-  const match = g => movFilter==='todo' || (movFilter==='ingreso' ? (g==='nomina'||g==='extra') : g===movFilter);
   for(const g of order){
-    if(!match(g)) continue;
+    if(!inFilter(g)) continue;
     const list = all.filter(i=>i.group===g).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.amount-a.amount);
     if(!list.length) continue;
     const isIn = g==='nomina'||g==='extra';
@@ -496,9 +541,9 @@ function renderMov(){
   }
   el.innerHTML = h;
 }
-function row(i,isIn){
+function row(i,isIn,k=cur){
   const d = i.date? +i.date.slice(8,10)+' '+mName(i.date.slice(0,7)).slice(0,3) : '';
-  return `<button class="mv" data-id="${i.id}"><span class="chip">${icon(i.category)}</span><span class="mid"><div class="n">${esc(i.name)}${i.recurring?'<span class="rep" title="Cada mes">🔁</span>':''}</div><div class="s">${esc(short(i.category))}${d?' · '+d:''}</div></span><span class="a num ${isIn?'pos':''}">${isIn?'+':'−'}${fmt(i.amount)}</span></button>`;
+  return `<button class="mv" data-id="${i.id}" data-k="${k}"><span class="chip">${icon(i.category)}</span><span class="mid"><div class="n">${esc(i.name)}${i.recurring?'<span class="rep" title="Cada mes">🔁</span>':''}</div><div class="s">${esc(short(i.category))}${d?' · '+d:''}</div></span><span class="a num ${isIn?'pos':''}">${isIn?'+':'−'}${fmt(i.amount)}</span></button>`;
 }
 
 function renderAnio(){
@@ -668,9 +713,9 @@ function showBarTip(g){
 
 document.addEventListener('click', e=>{
   const T = e.target;
-  const tb = T.closest('nav.tabs button'); if(tb){ tab=tb.dataset.tab; render(); scrollTo(0,0); return; }
+  const tb = T.closest('nav.tabs button'); if(tb){ clearSearch(); tab=tb.dataset.tab; render(); scrollTo(0,0); return; }
   const fc = T.closest('[data-filter]'); if(fc){ movFilter=fc.dataset.filter; renderMov(); return; }
-  const mv = T.closest('.mv[data-id]'); if(mv){ const i=items(cur).find(x=>x.id===mv.dataset.id); if(i){ $('ovDetail').classList.remove('open'); openEdit(i);} return; }
+  const mv = T.closest('.mv[data-id]'); if(mv){ const k=mv.dataset.k, i=items(k).find(x=>x.id===mv.dataset.id); if(i){ if(k!==cur){ cur=k; render(); } $('ovDetail').classList.remove('open'); openEdit(i);} return; }
   const ct = T.closest('button.cat[data-cat]'); if(ct){ openCategory(ct.dataset.cat); return; }
   const sg = T.closest('[data-seg]'); if(sg){ selectSeg(+sg.dataset.seg); return; }
   const yb = T.closest('.ybar'); if(yb){ if($('ychart').dataset.sel===yb.dataset.k){ cur=yb.dataset.k; tab='resumen'; render(); scrollTo(0,0);} else showBarTip(yb); return; }
@@ -707,9 +752,12 @@ $('fileIn').addEventListener('change', async e=>{
   }catch(err){ toast('Archivo no válido'); }
   e.target.value='';
 });
-$('prev').onclick=()=>{ cur=shift(cur, tab==='anio'?-12:-1); render(); };
-$('next').onclick=()=>{ cur=shift(cur, tab==='anio'?12:1); render(); };
+$('prev').onclick=()=>{ clearSearch(); cur=shift(cur, tab==='anio'?-12:-1); render(); };
+$('next').onclick=()=>{ clearSearch(); cur=shift(cur, tab==='anio'?12:1); render(); };
 $('fab').onclick=()=>openEdit();
+$('q').addEventListener('input',renderMov);
+$('q').addEventListener('keydown',e=>{ if(e.key==='Enter') e.target.blur(); });
+$('qClear').onclick=()=>{ clearSearch(); renderMov(); $('q').focus(); };
 $('eCancel').onclick=closeAll;
 $('eSave').onclick=saveEdit;
 $('eDel').onclick=()=>{ if(editing && confirm('¿Borrar «'+editing.name+'»?')){ const m=state.months[cur]; m.items=m.items.filter(i=>i!==editing); save(); closeAll(); render(); toast('Borrado'); } };
@@ -762,7 +810,7 @@ document.querySelectorAll('.overlay').forEach(ov=>{
 });
 
 // swipe between months on summary/movements
-let sx=null; document.addEventListener('touchstart',e=>{ if(document.querySelector('.overlay.open')||tab==='ajustes') return; sx=[e.touches[0].clientX,e.touches[0].clientY]; },{passive:true});
+let sx=null; document.addEventListener('touchstart',e=>{ if(document.querySelector('.overlay.open')||tab==='ajustes'||(tab==='mov'&&$('q').value)||e.target.closest('.search')) return; sx=[e.touches[0].clientX,e.touches[0].clientY]; },{passive:true});
 document.addEventListener('touchend',e=>{ if(!sx) return; const dx=e.changedTouches[0].clientX-sx[0], dy=e.changedTouches[0].clientY-sx[1]; sx=null;
   if(Math.abs(dx)>70 && Math.abs(dy)<40 && !e.target.closest('.filters')){ cur=shift(cur,(tab==='anio'?12:1)*(dx<0?1:-1)); render(); } },{passive:true});
 

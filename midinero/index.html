@@ -329,6 +329,43 @@ function lastMonthWithData(before){
   return keys[keys.length-1];
 }
 
+/* ---------- Suscripciones automáticas ----------
+   Una suscripción con «Cada mes» se añade sola al empezar cada mes, a partir de las del mes anterior.
+   Borrarla o quitarle «Cada mes» hace que deje de añadirse desde el mes siguiente.
+   state.autoThrough = último mes ya preparado (así no reaparece lo que se borra). */
+const norm = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const isSub = i => i.type==='gasto' && i.group==='suscripcion';
+const isAutoSub = i => isSub(i) && !!i.recurring;
+function copyTo(i,k){
+  const c={...i,id:uid()}, day=i.recDay||+(i.date||'').slice(8,10);
+  if(day){ const [y,m]=k.split('-').map(Number), last=new Date(y,m,0).getDate();
+    c.date=k+'-'+String(Math.min(day,last)).padStart(2,'0'); c.recDay=day; }
+  return c;
+}
+function missingIn(k,src){ // los de src que no están ya en el mes k (mismo tipo y concepto)
+  const have=items(k).map(i=>i.type+norm(i.name));
+  return src.filter(i=>{ const n=have.indexOf(i.type+norm(i.name)); if(n<0) return true; have.splice(n,1); return false; });
+}
+function addTo(k,src){ if(src.length) (state.months[k]||(state.months[k]={items:[]})).items.push(...src.map(i=>copyTo(i,k))); }
+function autoSubs(){
+  const now=monthKey(new Date());
+  if(state.autoThrough>=now) return 0;
+  const from=state.autoThrough||lastMonthWithData(now);
+  let n=0;
+  if(from) for(let k=shift(from,1);k<=now;k=shift(k,1)){
+    const add=missingIn(k,items(shift(k,-1)).filter(isAutoSub)); addTo(k,add); n+=add.length;
+  }
+  state.autoThrough=now; save();
+  return n;
+}
+// Suscripción apuntada en un mes pasado: se añade también a los siguientes, hasta el actual
+function spreadSub(i,k){
+  const now=monthKey(new Date()); let n=0;
+  for(let m=shift(k,1);m<=now&&missingIn(m,[i]).length;m=shift(m,1)){ addTo(m,[i]); n++; }
+  return n;
+}
+function runAuto(){ const n=autoSubs(); if(n) toast(n===1?'🔁 1 suscripción añadida':'🔁 '+n+' suscripciones añadidas'); return n; }
+
 /* ---------- Illustrations ---------- */
 const PIGGY = `<svg viewBox="0 0 160 120" aria-hidden="true"><ellipse cx="80" cy="108" rx="52" ry="6" fill="var(--line)"/>
 <ellipse cx="78" cy="66" rx="48" ry="36" fill="#f9a8c0"/><circle cx="118" cy="62" r="14" fill="#f9a8c0"/><ellipse cx="128" cy="64" rx="7" ry="6" fill="#f47fa0"/>
@@ -351,11 +388,16 @@ function render(){
   $('view-'+tab).classList.remove('fadein'); void $('view-'+tab).offsetWidth; $('view-'+tab).classList.add('fadein');
 }
 
+function pendingFixed(){ // fijos por copiar, mientras el mes solo tenga suscripciones
+  if(items(cur).some(i=>!isSub(i))) return null;
+  const prev = Object.keys(state.months).filter(k=>k<cur && items(k).some(i=>!isSub(i))).sort().pop(); if(!prev) return null;
+  const future = cur>monthKey(new Date());
+  const list = missingIn(cur, items(prev).filter(i=>i.recurring && (future||!isSub(i))));
+  return list.length ? {prev,list} : null;
+}
 function copyBanner(){
-  if(items(cur).length) return '';
-  const prev = lastMonthWithData(cur); if(!prev) return '';
-  const rec = items(prev).filter(i=>i.recurring); if(!rec.length) return '';
-  return `<div class="banner"><span class="e">📋</span><div class="mid"><b>¿Empiezas el mes?</b>Copia tus ${rec.length} fijos de ${mName(prev)}</div><button class="btn" data-act="copy" data-from="${prev}">Copiar</button></div>`;
+  const p = pendingFixed(); if(!p) return '';
+  return `<div class="banner"><span class="e">📋</span><div class="mid"><b>¿Empiezas el mes?</b>Copia ${p.list.length===1?'tu fijo':`tus ${p.list.length} fijos`} de ${mName(p.prev)}</div><button class="btn" data-act="copy">Copiar</button></div>`;
 }
 function emptyState(){
   return copyBanner() + `<div class="card empty">${PIGGY}<h3>Mes vacío</h3><p>Añade tu nómina y tus gastos con el botón +</p>
@@ -370,7 +412,7 @@ function renderResumen(){
   const dl = (a,b,inv)=>{ if(!hasPrev||Math.abs(a-b)<1) return ''; const up=a>b; const good = inv?!up:up; return `<div class="delta" style="color:var(${good?'--in':'--bad'})">${up?'▲':'▼'} ${fmt(Math.abs(a-b),0)}</div>`; };
 
   const over = t.saved<0;
-  let h = `<div class="card hero ${over?'over':''}">${LEAF}
+  let h = copyBanner() + `<div class="card hero ${over?'over':''}">${LEAF}
     <div class="lbl">${over?'Has gastado de más':'Has ahorrado'}</div>
     <div class="big num">${fmt(Math.abs(t.saved))}</div>
     ${over?`<div class="goal" style="margin:0"><span>Gastos por encima de tus ingresos</span></div>`
@@ -441,7 +483,7 @@ function renderMov(){
   if(!all.length){ el.innerHTML = emptyState(); return; }
   const F = [['todo','Todo'],['ingreso','💶 Ingresos'],['fijo','🏠 Fijos'],['suscripcion','📺 Suscripciones'],['variable','🛒 Día a día']];
   const t = totals(cur);
-  let h = `<div class="filters">${F.map(([k,l])=>`<button class="fchip ${movFilter===k?'on':''}" data-filter="${k}">${l}</button>`).join('')}</div>
+  let h = copyBanner() + `<div class="filters">${F.map(([k,l])=>`<button class="fchip ${movFilter===k?'on':''}" data-filter="${k}">${l}</button>`).join('')}</div>
   <div class="sumrow"><div><small>Entra</small><b class="num pos">${fmt(t.inc,0)}</b></div><div><small>Sale</small><b class="num">${fmt(t.exp,0)}</b></div><div><small>Queda</small><b class="num ${t.saved>=0?'pos':'neg'}">${fmt(t.saved,0)}</b></div></div>`;
   const order = ['nomina','extra','fijo','suscripcion','variable'];
   const match = g => movFilter==='todo' || (movFilter==='ingreso' ? (g==='nomina'||g==='extra') : g===movFilter);
@@ -563,8 +605,11 @@ function saveEdit(){
   if(!(amount>0)){ toast('Escribe un importe'); $('eAmount').focus(); return; }
   const data={type:eType,group:eGroup,name,amount,category:eCat,date:$('eDate').value||'',recurring:eRec};
   const m = state.months[cur] || (state.months[cur]={items:[]});
-  if(editing) Object.assign(editing,data); else m.items.push({id:uid(),...data});
-  save(); closeAll(); render(); toast('✓ Guardado');
+  const wasAuto = !!editing && isAutoSub(editing);
+  let it = editing;
+  if(it){ if(it.date!==data.date) delete it.recDay; Object.assign(it,data); } else m.items.push(it={id:uid(),...data});
+  const n = isAutoSub(it) && !wasAuto ? spreadSub(it,cur) : 0;
+  save(); closeAll(); render(); toast(n ? `✓ Guardado, también en ${n===1?'el mes siguiente':'los '+n+' meses siguientes'}` : '✓ Guardado');
 }
 
 /* ---------- Actions ---------- */
@@ -633,7 +678,7 @@ document.addEventListener('click', e=>{
   if(T.classList.contains('overlay')){ closeAll(); return; }
   const a = T.closest('[data-act]'); if(!a) return;
   const act=a.dataset.act;
-  if(act==='copy'){ const src=items(a.dataset.from).filter(i=>i.recurring); state.months[cur]={items:src.map(i=>({...i,id:uid(),date:i.date?cur+i.date.slice(7):''}))}; save(); render(); toast('✓ Fijos copiados'); }
+  if(act==='copy'){ const p=pendingFixed(); if(p){ addTo(cur,p.list); save(); render(); toast('✓ Fijos copiados'); } }
   if(act==='demo') demo();
   if(act==='allcats'){ renderResumen.all=!renderResumen.all; renderResumen(); }
   if(act==='goal-'||act==='goal+'){ state.goal=Math.max(0,Math.min(90,state.goal+(act==='goal+'?5:-5))); save(); renderAjustes(); }
@@ -652,9 +697,13 @@ $('fileIn').addEventListener('change', async e=>{
       if(!ks.length) throw 0;
       const names=ks.map(mLabel).join(', '), clash=ks.filter(k=>items(k).length);
       if(confirm('Se añadirá '+names+' a tus datos. El resto de meses no se toca.'+(clash.length?'\n\n'+clash.map(mLabel).join(', ')+' ya tiene movimientos y se sustituirán.':'')+'\n\n¿Continuar?')){
-        ks.forEach(k=>{ state.months[k]={items:s.months[k].items.map(i=>({...i,id:uid()}))}; });
+        const nuevas=[];
+        ks.forEach(k=>{ const old=items(k).filter(isAutoSub).map(i=>norm(i.name));
+          state.months[k]={items:s.months[k].items.map(i=>({...i,id:uid()}))};
+          items(k).filter(i=>isAutoSub(i)&&!old.includes(norm(i.name))).forEach(i=>nuevas.push([i,k])); });
+        nuevas.forEach(([i,k])=>spreadSub(i,k));
         cur=ks[ks.length-1]; save(); render(); toast('✓ '+names[0].toUpperCase()+names.slice(1)+' importado'); }
-    } else if(confirm('Se reemplazarán los datos de este móvil por los de la copia. ¿Continuar?')){ state=Object.assign({version:1,currency:'EUR',goal:20,dismissed:{}},s); save(); render(); toast('✓ Copia restaurada'); }
+    } else if(confirm('Se reemplazarán los datos de este móvil por los de la copia. ¿Continuar?')){ state=Object.assign({version:1,currency:'EUR',goal:20,dismissed:{}},s); autoSubs(); save(); render(); toast('✓ Copia restaurada'); }
   }catch(err){ toast('Archivo no válido'); }
   e.target.value='';
 });
@@ -678,6 +727,9 @@ let sx=null; document.addEventListener('touchstart',e=>{ if(document.querySelect
 document.addEventListener('touchend',e=>{ if(!sx) return; const dx=e.changedTouches[0].clientX-sx[0], dy=e.changedTouches[0].clientY-sx[1]; sx=null;
   if(Math.abs(dx)>70 && Math.abs(dy)<40 && !e.target.closest('.filters')){ cur=shift(cur,(tab==='anio'?12:1)*(dx<0?1:-1)); render(); } },{passive:true});
 
+// Al abrir la app y al volver a ella (puede seguir abierta de un mes a otro)
+runAuto();
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && runAuto()) render(); });
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

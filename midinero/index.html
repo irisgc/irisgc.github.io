@@ -178,7 +178,7 @@ nav.tabs button.on{color:var(--brand)}
 /* Sheet */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;z-index:20;align-items:flex-end;justify-content:center}
 .overlay.open{display:flex;animation:fade .2s}
-.sheet{background:var(--card);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto;animation:up .25s ease}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto;overscroll-behavior:contain;animation:up .25s ease}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 @keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -599,7 +599,7 @@ function openEdit(item){
   $('ovEdit').classList.add('open');
   if(!item) setTimeout(()=>$('eAmount').focus(),80);
 }
-function closeAll(){ $('ovEdit').classList.remove('open'); $('ovDetail').classList.remove('open'); editing=null; }
+function closeAll(){ ['ovEdit','ovDetail'].forEach(id=>{ const o=$(id); o.classList.remove('open'); o.removeAttribute('style'); o.querySelector('.sheet').removeAttribute('style'); }); editing=null; }
 function saveEdit(){
   const amount=parseAmt($('eAmount').value), name=$('eName').value.trim() || short(eCat);
   if(!(amount>0)){ toast('Escribe un importe'); $('eAmount').focus(); return; }
@@ -721,6 +721,45 @@ const fitAmt=()=>{ const v=$('eAmount').value; $('eAmount').style.width=Math.max
 $('eAmount').addEventListener('input',fitAmt);
 $('eName').addEventListener('keydown',e=>{ if(e.key==='Enter') saveEdit(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeAll(); });
+
+// Cerrar las ventanas inferiores arrastrándolas hacia abajo con el dedo.
+// Vale desde la parte de arriba siempre, y desde cualquier punto si el contenido no está desplazado.
+document.querySelectorAll('.overlay').forEach(ov=>{
+  const sh=ov.querySelector('.sheet'); let d=null;
+  const move=(y,ms)=>{ sh.style.transition=ms?`transform ${ms}ms ease-out`:'none'; sh.style.transform=`translateY(${y}px)`;
+    ov.style.transition=ms?`background-color ${ms}ms`:'none'; ov.style.backgroundColor=`rgba(0,0,0,${.42*Math.max(0,1-y/sh.offsetHeight)})`; };
+  ov.addEventListener('touchstart',e=>{
+    if(d&&d.on) move(0,200);
+    d=null; if(e.touches.length>1||!sh.contains(e.target)) return;
+    const t=e.touches[0];
+    if(sh.scrollTop<=0 || t.clientY-sh.getBoundingClientRect().top<48) d={x:t.clientX,y:t.clientY,on:false,dy:0,pts:[[e.timeStamp,t.clientY]]};
+  },{passive:true});
+  ov.addEventListener('touchmove',e=>{
+    if(!sh.contains(e.target)){ if(e.cancelable) e.preventDefault(); return; } // que no se mueva el fondo
+    if(!d) return;
+    const t=e.touches[0], dx=t.clientX-d.x, dy=t.clientY-d.y;
+    if(!d.on){
+      if(dy<0||Math.abs(dx)>Math.abs(dy)){ if(Math.hypot(dx,dy)>6) d=null; return; }
+      if(e.cancelable) e.preventDefault();
+      if(dy<6) return;
+      d.on=true; sh.style.animation='none';
+    }
+    if(e.cancelable) e.preventDefault();
+    d.dy=Math.max(0,dy); d.pts.push([e.timeStamp,t.clientY]); d.pts=d.pts.filter(p=>e.timeStamp-p[0]<=100);
+    move(d.dy);
+  },{passive:false});
+  const end=e=>{
+    if(!d||!d.on){ d=null; return; }
+    const a=d.pts[0], b=d.pts[d.pts.length-1], recent=e.timeStamp-b[0]<=100;
+    const v=recent&&b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0; // px/ms
+    const close=e.type==='touchend' && v>-.2 && (d.dy>Math.min(120,sh.offsetHeight*.25) || (v>.5&&d.dy>24));
+    d=null;
+    if(!close){ move(0,200); return; }
+    if(document.activeElement) document.activeElement.blur(); // esconde el teclado
+    ov.style.pointerEvents='none'; move(sh.offsetHeight,200); setTimeout(closeAll,200);
+  };
+  ov.addEventListener('touchend',end); ov.addEventListener('touchcancel',end);
+});
 
 // swipe between months on summary/movements
 let sx=null; document.addEventListener('touchstart',e=>{ if(document.querySelector('.overlay.open')||tab==='ajustes') return; sx=[e.touches[0].clientX,e.touches[0].clientY]; },{passive:true});
